@@ -90,7 +90,7 @@ const store = {
 const myId = store.get('id') || rid(12); store.set('id', myId);
 let myName = store.get('name') || '';
 let code = '', S = null, host = false, net = null, key = null, topic = '', link = 'off', err = '';
-let me = {round: 0, ready: false, vote: null}, seen = {}, lastBeat = 0, kicked = false, joinedAt = 0, copied = false;
+let me = {round: 0, ready: false, want: false, vote: null}, seen = {}, lastBeat = 0, kicked = false, joinedAt = 0, copied = false;
 
 /* mensagens cifradas com o código da sala: o servidor público não lê nada */
 async function setup(c) {
@@ -177,7 +177,7 @@ function leave(msg) {
     setTimeout(() => n.end(), 600);
   }
   setTimeout(() => {
-    net = null; S = null; host = false; code = ''; link = 'off'; err = msg || ''; kicked = false; me = {round: 0, ready: false, vote: null}; seen = {};
+    net = null; S = null; host = false; code = ''; link = 'off'; err = msg || ''; kicked = false; me = {round: 0, ready: false, want: false, vote: null}; seen = {};
     history.replaceState(null, '', location.pathname + location.search); render();
   }, 300);
 }
@@ -217,13 +217,19 @@ function changed(was) {
 function apply(o) {
   const r = S.r; if (!r || o.round !== S.n || !r.ids.includes(o.id)) return;
   if (o.ready && !r.ready.includes(o.id)) r.ready.push(o.id);
+  if (S.phase === 'play') { r.want = (r.want || []).filter(i => i !== o.id); if (o.want) r.want.push(o.id); }
   if (S.phase === 'vote' && r.ids.includes(o.vote) && o.vote !== o.id) r.votes[o.id] = o.vote;
   autoClose();
 }
+/* mais da metade de quem está conectado precisa pedir pra votar */
+const need = () => Math.floor(S.r.ids.filter(i => i === S.host || S.on?.includes(i)).length / 2) + 1;
+/* o impostor nunca começa: troca de lugar com o primeiro inocente da fila */
+function fixFirst(r) { const j = r.ids.findIndex(i => !r.imp.includes(i)); if (j > 0) [r.ids[0], r.ids[j]] = [r.ids[j], r.ids[0]]; }
 function autoClose() {
+  if (S.phase === 'play') { S.on = Object.keys(S.players).filter(online); if ((S.r.want || []).filter(online).length >= need()) S.phase = 'vote'; return; }
   if (S.phase === 'vote' && S.r.ids.filter(online).every(id => S.r.votes[id])) finish();
 }
-function drop(id) { delete S.players[id]; delete seen[id]; if (S.r && S.phase !== 'end') { S.r.ids = S.r.ids.filter(x => x !== id); delete S.r.votes[id];
+function drop(id) { delete S.players[id]; delete seen[id]; if (S.r && S.phase !== 'end') { S.r.ids = S.r.ids.filter(x => x !== id); S.r.want = (S.r.want || []).filter(x => x !== id); fixFirst(S.r); delete S.r.votes[id];
   for (const k in S.r.votes) if (S.r.votes[k] === id) delete S.r.votes[k];
   if (!S.r.ids.some(x => S.r.imp.includes(x))) { S.phase = 'lobby'; S.r = null; S.msg = 'O impostor saiu da sala, rodada cancelada.'; } else autoClose(); } }
 const ownWords = () => [...new Set(S.cfg.own.split(/[\n,;]/).map(w => w.trim().slice(0, 40)).filter(Boolean))];
@@ -238,7 +244,7 @@ function start() {
   if (!left.length) { S.used = S.used.filter(w => !all.some(a => a[0] === w)); left = all; }
   const [word, cat] = left[rnd(left.length)]; S.used.push(word);
   const imp = shuffle(ids).slice(0, Math.min(S.cfg.imp, Math.max(1, Math.floor((ids.length - 1) / 2))));
-  S.n++; S.msg = ''; S.phase = 'play'; S.r = {ids: shuffle(ids), word, cat, imp, hint: S.cfg.hint, ready: [], votes: {}};
+  S.n++; S.msg = ''; S.phase = 'play'; S.r = {ids: shuffle(ids), word, cat, imp, hint: S.cfg.hint, ready: [], want: [], votes: {}}; fixFirst(S.r);
   syncMe(); push(); render();
 }
 function finish() {
@@ -251,12 +257,12 @@ function finish() {
 }
 
 /* ---------- JOGADOR ---------- */
-function syncMe() { if (S && me.round !== S.n) { const mine = S.r; me = {round: S.n, ready: !!mine?.ready.includes(myId), vote: mine?.votes[myId] || null}; document.body.classList.remove('peek'); } }
+function syncMe() { if (S && me.round !== S.n) { const mine = S.r; me = {round: S.n, ready: !!mine?.ready.includes(myId), want: !!mine?.want?.includes(myId), vote: mine?.votes[myId] || null}; document.body.classList.remove('peek'); } }
 function beat() { if (net && !host && !kicked) send('up', {id: myId, n: myName, ...me}); }
 function act() { if (host) { apply({id: myId, ...me}); push(); } else beat(); render(); }
 setInterval(() => {
   if (!net || !S && host) return;
-  if (host) { const was = S.phase; if (S.phase === 'vote') autoClose(); push(); if (was !== S.phase) render(); }
+  if (host) { const was = S.phase; if (S.r && S.phase !== 'end') autoClose(); push(); if (was !== S.phase) render(); }
   else beat();
   render();
 }, 4000);
@@ -322,7 +328,8 @@ function play() {
   <span class="in"><span>${imp ? 'Você é o' : 'A palavra é'}</span><span class="big">${imp ? 'Impostor' : esc(r.word)}</span><span>${imp && !r.hint ? 'Finge que sabe a palavra' : 'Categoria: ' + esc(r.cat)}</span></span></button>
   <div class="card"><p>${all ? `<b>${nm(r.ids[0])}</b> começa. Cada um fala uma dica por vez, nesta ordem:` : `${r.ready.length} de ${r.ids.length} já viram.`}</p>${all ? `<p>${r.ids.map(nm).join(' → ')}</p>` : ''}</div>
   ${me.ready ? '' : '<button class="go" data-a="ready">Já vi a minha</button>'}
-  ${host ? `<button ${me.ready ? 'class="go"' : ''} data-a="vote">Abrir votação</button>` : me.ready ? `<p>${nm(S.host)} abre a votação depois das dicas.</p>` : ''}`;
+  ${me.ready ? `<button class="${me.want ? '' : 'go'}" data-a="want" aria-pressed="${me.want}">${me.want ? 'Ainda não, quero mais dicas' : 'Quero votar'}</button>
+  <p role="status">${(r.want || []).length} de ${need()} pedidos pra abrir a votação.${me.want ? ' O seu já conta.' : ''}</p>` : ''}`;
 }
 function vote() {
   const r = S.r, k = Object.keys(r.votes).length;
@@ -351,7 +358,7 @@ const A = {
   ready() { me.ready = true; act(); },
   pick(id) { me.vote = id; act(); },
   start: () => host && start(),
-  vote() { if (host && S.phase === 'play') { S.phase = 'vote'; push(); render(); } },
+  want() { me.want = !me.want; act(); },
   close() { if (host && S.phase === 'vote') { finish(); push(); render(); } },
   lobby() { if (host) { S.phase = 'lobby'; S.r = null; push(); render(); } },
   kick(id) { if (host) { S.gone.push(id); drop(id); push(); render(); } }
