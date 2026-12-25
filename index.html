@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quem é o impostor?</title>
+<meta name="description" content="Entra na sala, vê sua palavra e descobre quem está fingindo.">
+<meta property="og:title" content="Quem é o impostor?">
+<meta property="og:description" content="Entra na sala, vê sua palavra e descobre quem está fingindo.">
+<meta name="theme-color" content="#e8472f">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#e8472f;--ink:#231210;--egg:#fff3dc;--sun:#ffcf33;--line:#dcc7a4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+#app{max-width:480px;min-height:100%;margin:auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:14px}
+h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(42px,13vw,58px)}h2{font-size:32px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;min-height:48px;border-radius:14px;border:2px solid var(--ink);padding:10px 14px;width:100%}
+input,select,textarea{background:#fff}
+button{background:var(--egg);font-weight:800;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--sun);font-size:19px;min-height:58px;box-shadow:0 4px 0 var(--ink)}
+button.go:active{transform:translateY(4px);box-shadow:none}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.card{background:var(--egg);border-radius:22px;padding:18px;display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center}
+.push{margin-top:auto}
+.code{font-size:44px;letter-spacing:.08em}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li,.pick{display:flex;align-items:center;gap:10px;text-align:left}
+li .nm,.pick .nm{flex:1;overflow-wrap:anywhere}
+li.off{opacity:.45}
+li svg,.pick svg{width:34px;height:42px;flex:none}
+.x{width:48px;border:0;background:none;flex:none;font-size:22px;padding:0}
+.pick[aria-pressed=true]{background:var(--sun)}
+.small{font-size:15px}
+label{display:grid;gap:4px}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+label.chk input{width:24px;min-height:24px;height:24px;accent-color:var(--red);flex:none}
+#peek{flex:1;min-height:320px;border-radius:28px;padding:24px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#peek svg{width:130px;height:160px}
+#peek .in{display:none}
+.peek #peek .in{display:grid;gap:10px}.peek #peek .out{display:none}
+#peek .out{display:grid;justify-items:center;gap:12px}
+#peek .big{font-size:clamp(34px,11vw,48px)}
+.note{background:var(--ink);color:var(--egg);border-radius:14px;padding:10px 14px}
+.hero{width:calc(100% + 32px);margin:0 -16px;display:block}
+.bar{height:10px;border-radius:5px;background:var(--red)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><h1>Quem é o impostor?</h1><p>Carregando…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+/* ---------- PALAVRAS: pode editar e aumentar à vontade ---------- */
+const WORDS = {
+  'Natal': 'Panetone,Peru,Presépio,Rena,Trenó,Amigo secreto,Pisca-pisca,Rabanada,Uva-passa,Chaminé,Árvore de Natal,Ceia,Papai Noel,Boneco de neve,Farofa,Chester,Missa do Galo,Guirlanda',
+  'Comida': 'Pizza,Feijoada,Brigadeiro,Coxinha,Sushi,Lasanha,Churrasco,Pão de queijo,Açaí,Tapioca,Estrogonofe,Pastel,Hambúrguer,Pipoca,Sorvete,Miojo,Cuscuz,Polenta,Moqueca,Paçoca',
+  'Animais': 'Capivara,Girafa,Pinguim,Tubarão,Coruja,Polvo,Canguru,Tamanduá,Jacaré,Morcego,Preguiça,Hipopótamo,Papagaio,Tartaruga,Lobo,Camelo,Abelha,Sapo,Esquilo,Golfinho',
+  'Lugares': 'Praia,Aeroporto,Hospital,Escola,Cemitério,Shopping,Padaria,Cinema,Academia,Zoológico,Biblioteca,Rodoviária,Igreja,Farmácia,Circo,Hotel,Estádio,Fazenda,Prisão,Elevador',
+  'Objetos': 'Guarda-chuva,Geladeira,Controle remoto,Travesseiro,Tesoura,Espelho,Mochila,Ventilador,Chinelo,Escova de dentes,Vela,Violão,Relógio,Martelo,Óculos,Cadeado,Bicicleta,Micro-ondas,Escada,Carregador',
+  'Profissões': 'Dentista,Bombeiro,Professor,Programador,Padeiro,Astronauta,Juiz,Pedreiro,Palhaço,Piloto,Cabeleireiro,Detetive,Garçom,Carteiro,Veterinário,Fotógrafo,Açougueiro,Motorista de app,Coveiro,Cantor',
+  'Games': 'Minecraft,Elden Ring,Roblox,Free Fire,Counter-Strike,League of Legends,GTA,Mario Kart,Pokémon,The Sims,Fortnite,Tetris,World of Warcraft,Resident Evil,Bloodborne,God of War,Stardew Valley,Valorant,EA FC,Pac-Man'
+};
+for (const k in WORDS) WORDS[k] = WORDS[k].split(',');
+
+/* ---------- CONEXÃO: a 1ª letra do código diz o servidor ---------- */
+const BROKERS = window.TEST_BROKERS || {
+  A: 'wss://broker.emqx.io:8084/mqtt',
+  B: 'wss://broker.hivemq.com:8884/mqtt',
+  C: 'wss://test.mosquitto.org:8081/mqtt'
+};
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', COLORS = ['#fff3dc','#ffcf33','#8fd3c8','#f7a8b8','#b9a5e8','#9fc7f2','#f59a4a','#b8d977'];
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rnd = n => { const lim = 2**32 - 2**32 % n; let x; do x = crypto.getRandomValues(new Uint32Array(1))[0]; while (x >= lim); return x % n; };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rid = n => Array.from({length: n}, () => ABC[rnd(ABC.length)]).join('');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('imp:' + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('imp:' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('imp:' + k); } catch {} }
+};
+const myId = store.get('id') || rid(12); store.set('id', myId);
+let myName = store.get('name') || '';
+let code = '', S = null, host = false, net = null, key = null, topic = '', link = 'off', err = '';
+let me = {round: 0, ready: false, vote: null}, seen = {}, lastBeat = 0, kicked = false, joinedAt = 0, copied = false;
+
+/* mensagens cifradas com o código da sala: o servidor público não lê nada */
+async function setup(c) {
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('impostor-key:' + c));
+  key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('impostor-topic:' + c));
+  topic = 'impostor-br/' + [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function seal(o) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(o))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+}
+async function unseal(b) {
+  b = new Uint8Array(b);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, key, b.slice(12))));
+}
+function dial(letter, wait) {
+  return new Promise((ok, no) => {
+    const c = window.mqtt.connect(BROKERS[letter], {clientId: 'imp_' + rid(14), connectTimeout: 7000, reconnectPeriod: 1500, keepalive: 20, clean: true});
+    const t = setTimeout(() => { c.end(true); no(new Error('timeout')); }, wait);
+    c.once('connect', () => { clearTimeout(t); ok(c); });
+    c.on('error', () => {});
+  });
+}
+async function send(sub, o, retain) {
+  if (!net) return;
+  const n = net, t = topic, body = await seal(o);
+  if (net === n && n.connected) n.publish(t + '/' + sub, body, {qos: 1, retain: !!retain});
+}
+function attach(c) {
+  net = c; link = 'on';
+  const sub = () => c.subscribe(topic + (host ? '/up' : '/state'), {qos: 1}, () => { link = 'on'; host ? push() : beat(); render(); });
+  c.on('connect', sub); sub();
+  c.on('close', () => { if (net === c) { link = 'lost'; render(); } });
+  c.on('message', async (t, b, p) => {
+    let o; try { o = await unseal(b); } catch { return; }
+    if (net !== c) return;
+    if (host) return onPlayer(o);
+    if (!o || !o.players || (S && o.v < S.v)) return;
+    if (!p.retain) lastBeat = Date.now();
+    S = o;
+    if (S.gone && S.gone.includes(myId)) { kicked = true; leave('Você saiu da sala.'); return; }
+    syncMe(); render();
+  });
+}
+
+async function create() {
+  if (!takeName()) return;
+  link = 'dial'; err = ''; render();
+  for (const L of Object.keys(BROKERS)) {
+    try {
+      const c = await dial(L, 8000);
+      code = L + rid(5); host = true; await setup(code);
+      S = {v: 1, host: myId, phase: 'lobby', players: {}, gone: [], cfg: {cat: 'Tudo', imp: 1, hint: true, own: ''}, r: null, n: 0, used: []};
+      addPlayer(myId, myName);
+      history.replaceState(null, '', '#' + code);
+      attach(c); render(); awake(); return;
+    } catch {}
+  }
+  link = 'off'; err = 'Não consegui conectar. Confere a internet e tenta de novo.'; render();
+}
+async function join(c) {
+  c = c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!takeName()) return;
+  if (c.length !== 6 || !BROKERS[c[0]]) { err = 'Esse código não parece certo. São 6 letras e números.'; return render(); }
+  link = 'dial'; err = ''; render();
+  try {
+    const conn = await dial(c[0], 15000);
+    code = c; await setup(code);
+    const saved = store.get('room:' + code);
+    host = !!saved && Date.now() - saved.at < 12 * 36e5; S = host ? saved.S : null;
+    joinedAt = Date.now(); lastBeat = 0;
+    history.replaceState(null, '', '#' + code);
+    if (host) syncMe();
+    attach(conn); render(); awake();
+  } catch { link = 'off'; err = 'Não consegui conectar. Confere a internet e tenta de novo.'; render(); }
+}
+function leave(msg) {
+  if (net) {
+    const n = net;
+    if (host) { n.publish(topic + '/state', '', {retain: true, qos: 1}); store.del('room:' + code); }
+    else if (!kicked) send('up', {id: myId, bye: 1});
+    setTimeout(() => n.end(), 600);
+  }
+  setTimeout(() => {
+    net = null; S = null; host = false; code = ''; link = 'off'; err = msg || ''; kicked = false; me = {round: 0, ready: false, vote: null}; seen = {};
+    history.replaceState(null, '', location.pathname + location.search); render();
+  }, 300);
+}
+function takeName() {
+  const el = document.getElementById('name'); if (el) myName = el.value.trim().slice(0, 16);
+  if (!myName) { err = 'Coloca seu nome primeiro.'; render(); document.getElementById('name')?.focus(); return false; }
+  store.set('name', myName); return true;
+}
+
+/* ---------- LÓGICA: só roda no celular de quem criou a sala ---------- */
+function push() {
+  if (!host || !S) return;
+  S.v++; S.on = Object.keys(S.players).filter(online);
+  store.set('room:' + code, {at: Date.now(), S});
+  send('state', S, true);
+}
+const online = id => id === S.host || Date.now() - (seen[id] || 0) < 14000;
+function addPlayer(id, n) {
+  let nm = String(n || 'Sem nome').trim().slice(0, 16) || 'Sem nome', base = nm, i = 2;
+  while (Object.entries(S.players).some(([k, p]) => k !== id && p.n.toLowerCase() === nm.toLowerCase())) nm = base + ' ' + i++;
+  const p = S.players[id], c = p ? p.c : Object.keys(S.players).length % COLORS.length;
+  S.players[id] = {n: nm, c, pts: p ? p.pts : 0};
+}
+function onPlayer(o) {
+  if (!o || typeof o.id !== 'string' || !/^[A-Z0-9]{12}$/.test(o.id) || o.id === myId) return;
+  const was = JSON.stringify([S.players, S.on, S.r, S.phase]);
+  if (S.gone.includes(o.id)) return push();
+  if (o.bye) { drop(o.id); changed(was); return; }
+  seen[o.id] = Date.now();
+  if (!S.players[o.id]) { if (Object.keys(S.players).length >= 20) return; addPlayer(o.id, o.n); }
+  apply(o); changed(was);
+}
+function changed(was) {
+  S.on = Object.keys(S.players).filter(online);
+  if (JSON.stringify([S.players, S.on, S.r, S.phase]) !== was) { push(); render(); }
+}
+function apply(o) {
+  const r = S.r; if (!r || o.round !== S.n || !r.ids.includes(o.id)) return;
+  if (o.ready && !r.ready.includes(o.id)) r.ready.push(o.id);
+  if (S.phase === 'vote' && r.ids.includes(o.vote) && o.vote !== o.id) r.votes[o.id] = o.vote;
+  autoClose();
+}
+function autoClose() {
+  if (S.phase === 'vote' && S.r.ids.filter(online).every(id => S.r.votes[id])) finish();
+}
+function drop(id) { delete S.players[id]; delete seen[id]; if (S.r && S.phase !== 'end') { S.r.ids = S.r.ids.filter(x => x !== id); delete S.r.votes[id];
+  for (const k in S.r.votes) if (S.r.votes[k] === id) delete S.r.votes[k];
+  if (!S.r.ids.some(x => S.r.imp.includes(x))) { S.phase = 'lobby'; S.r = null; S.msg = 'O impostor saiu da sala, rodada cancelada.'; } else autoClose(); } }
+const ownWords = () => [...new Set(S.cfg.own.split(/[\n,;]/).map(w => w.trim().slice(0, 40)).filter(Boolean))];
+function pool() {
+  if (S.cfg.cat === 'Nossas palavras') return ownWords().map(w => [w, 'Nossas palavras']);
+  return Object.entries(WORDS).filter(([k]) => S.cfg.cat === 'Tudo' || k === S.cfg.cat).flatMap(([k, ws]) => ws.map(w => [w, k]));
+}
+function start() {
+  const ids = Object.keys(S.players).filter(online); if (ids.length < 3) return;
+  const all = pool(); if (!all.length) return;
+  let left = all.filter(([w]) => !S.used.includes(w));
+  if (!left.length) { S.used = S.used.filter(w => !all.some(a => a[0] === w)); left = all; }
+  const [word, cat] = left[rnd(left.length)]; S.used.push(word);
+  const imp = shuffle(ids).slice(0, Math.min(S.cfg.imp, Math.max(1, Math.floor((ids.length - 1) / 2))));
+  S.n++; S.msg = ''; S.phase = 'play'; S.r = {ids: shuffle(ids), word, cat, imp, hint: S.cfg.hint, ready: [], votes: {}};
+  syncMe(); push(); render();
+}
+function finish() {
+  const r = S.r, t = {}; Object.values(r.votes).forEach(v => t[v] = (t[v] || 0) + 1);
+  const max = Math.max(0, ...Object.values(t)), top = Object.keys(t).filter(k => t[k] === max);
+  r.top = top.length === 1 ? top[0] : null; r.caught = !!r.top && r.imp.includes(r.top); r.tally = t;
+  r.names = Object.fromEntries([...r.ids, ...r.imp].filter(id => S.players[id]).map(id => [id, S.players[id].n]));
+  for (const id of r.ids) if (S.players[id]) { if (r.caught && !r.imp.includes(id)) S.players[id].pts += 1; if (!r.caught && r.imp.includes(id)) S.players[id].pts += 2; }
+  S.phase = 'end';
+}
+
+/* ---------- JOGADOR ---------- */
+function syncMe() { if (S && me.round !== S.n) { const mine = S.r; me = {round: S.n, ready: !!mine?.ready.includes(myId), vote: mine?.votes[myId] || null}; document.body.classList.remove('peek'); } }
+function beat() { if (net && !host && !kicked) send('up', {id: myId, n: myName, ...me}); }
+function act() { if (host) { apply({id: myId, ...me}); push(); } else beat(); render(); }
+setInterval(() => {
+  if (!net || !S && host) return;
+  if (host) { const was = S.phase; if (S.phase === 'vote') autoClose(); push(); if (was !== S.phase) render(); }
+  else beat();
+  render();
+}, 4000);
+let lock; async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && net) { awake(); if (!net.connected) net.reconnect(); else host ? push() : beat(); } });
+
+/* ---------- TELAS ---------- */
+const egg = (c, mask) => `<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M40 4C62 4 76 40 76 62a36 34 0 0 1-72 0C4 40 18 4 40 4Z" fill="${c}" stroke="#231210" stroke-width="4"/>${mask
+  ? '<g stroke="#231210" stroke-width="4"><circle cx="26" cy="46" r="11" fill="#fff"/><circle cx="54" cy="46" r="11" fill="#fff"/><path d="M40 48c9 14 6 18 0 18s-9-4 0-18Z" fill="#f7a08c"/></g><circle cx="29" cy="46" r="4"/><circle cx="57" cy="46" r="4"/><path d="M40 67c-8-5-20 0-23 9 9 3 18 1 23-4 5 5 14 7 23 4-3-9-15-14-23-9Z" fill="#231210"/>'
+  : '<circle cx="28" cy="50" r="5"/><circle cx="52" cy="50" r="5"/><path d="M30 67q10 9 20 0" fill="none" stroke="#231210" stroke-width="4" stroke-linecap="round"/>'}</svg>`;
+const hero = () => `<svg class="hero" viewBox="0 0 400 190" role="img" aria-label="Fileira de ovos, um deles disfarçado com óculos e bigode">
+<rect y="150" width="400" height="40" fill="#231210"/>${[-22, 68, 158, 248, 338].map((x, i) => `<g transform="translate(${x} ${i % 2 ? 26 : 34})"><ellipse cx="42" cy="124" rx="40" ry="7" fill="#b5301c"/><svg width="84" height="124" viewBox="0 0 80 100" preserveAspectRatio="xMidYMax meet">${egg('#fff3dc', i === 3).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></g>`).join('')}
+<rect y="146" width="400" height="44" fill="#231210"/></svg>`;
+const nm = id => esc(S.players[id]?.n || S.r?.names?.[id] || 'Quem saiu');
+const face = id => egg(COLORS[S.players[id]?.c ?? 0]);
+let last = '';
+function render() {
+  const a = document.activeElement;
+  if (a && app.contains(a) && a.matches('textarea,select')) return;
+  const typed = document.getElementById('name')?.value, tc = document.getElementById('code')?.value, foc = a?.id;
+  const h = view(); if (h === last) return; last = h; app.innerHTML = h;
+  const n = document.getElementById('name'), c = document.getElementById('code');
+  if (n && typed != null) n.value = typed; if (c && tc != null) c.value = tc;
+  if (foc) document.getElementById(foc)?.focus({preventScroll: true});
+}
+function view() {
+  if (!S) return net ? waiting() : home();
+  let top = '';
+  if (link === 'lost') top = '<p class="note" role="status">Sem conexão. Tentando voltar…</p>';
+  else if (!host && Date.now() - lastBeat > 14000) top = `<p class="note" role="status">Esperando o celular de ${nm(S.host)} voltar. Quem criou a sala precisa ficar com ela aberta.</p>`;
+  if (!S.players[myId]) return top + '<h2>Entrando na sala…</h2>';
+  const inR = S.r && S.r.ids.includes(myId);
+  if (S.phase !== 'lobby' && S.phase !== 'end' && !inR) return top + `<h2>Rodada em andamento</h2><p>Você entra na próxima, ${esc(S.players[myId].n)}.</p>${out()}`;
+  return top + ({lobby, play, vote, end})[S.phase]();
+}
+const out = () => `<button data-a="leave" class="small push">${host ? 'Fechar a sala' : 'Sair da sala'}</button>`;
+function home() {
+  const c = location.hash.slice(1).toUpperCase(), inv = /^[A-Z0-9]{6}$/.test(c), busy = link === 'dial';
+  return `${hero()}<h1>Quem é o impostor?</h1><p>Todo mundo recebe a mesma palavra, menos um. Descubram quem está fingindo.</p>
+  <label>Seu nome<input id="name" maxlength="16" autocomplete="nickname" value="${esc(myName)}"></label>
+  ${err ? `<p class="note" role="alert">${esc(err)}</p>` : ''}
+  ${inv ? `<button class="go" data-a="inv" ${busy ? 'disabled' : ''}>${busy ? 'Conectando…' : 'Entrar na sala ' + c}</button><button data-a="new" ${busy ? 'disabled' : ''}>Criar outra sala</button>`
+  : `<button class="go" data-a="new" ${busy ? 'disabled' : ''}>${busy ? 'Conectando…' : 'Criar sala'}</button>
+  <div class="row"><input id="code" aria-label="Código da sala" placeholder="Código" maxlength="6" autocapitalize="characters" autocomplete="off"><button data-a="join" ${busy ? 'disabled' : ''}>Entrar</button></div>`}`;
+}
+const waiting = () => `<h2>Procurando a sala ${esc(code)}…</h2>${Date.now() - joinedAt > 9000 ? '<p class="note">Ninguém respondeu. Confere o código e se quem criou a sala está com a página aberta.</p>' : ''}${out()}`;
+function lobby() {
+  const ids = Object.keys(S.players), on = ids.filter(i => i === S.host || S.on?.includes(i)), cfg = S.cfg;
+  const cats = ['Tudo', ...Object.keys(WORDS), 'Nossas palavras'], noW = host && !pool().length;
+  return `<div class="card"><p>Código da sala</p><p class="big code">${esc(code)}</p><button data-a="share">${copied ? 'Link copiado' : 'Mandar o link'}</button></div>
+  ${S.msg ? `<p class="note">${esc(S.msg)}</p>` : ''}
+  <div class="card"><h2>${on.length} na sala</h2><ul>${ids.map(i => `<li class="${on.includes(i) ? '' : 'off'}">${face(i)}<span class="nm">${nm(i)}${i === myId ? ' (você)' : ''}</span><span>${S.players[i].pts} pt</span>${host && i !== myId ? `<button class="x" data-a="kick" data-id="${esc(i)}" aria-label="Tirar ${nm(i)}">×</button>` : ''}</li>`).join('')}</ul></div>
+  ${host ? `<div class="card"><label>Palavras<select id="cat">${cats.map(c => `<option ${c === cfg.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+  ${cfg.cat === 'Nossas palavras' ? `<label>Uma por linha<textarea id="own" rows="5">${esc(cfg.own)}</textarea></label>` : ''}
+  <label>Impostores<select id="imp">${[1, 2, 3].map(n => `<option value="${n}" ${n === cfg.imp ? 'selected' : ''}>${n}${n > 1 ? ` (a partir de ${n * 2 + 1} pessoas)` : ''}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" id="hint" ${cfg.hint ? 'checked' : ''}>Impostor vê a categoria</label></div>
+  <button class="go" data-a="start" ${on.length < 3 || noW ? 'disabled' : ''}>${on.length < 3 ? 'Precisa de 3 pessoas' : noW ? 'Escreva as palavras' : 'Começar rodada'}</button>`
+  : `<p>Esperando ${nm(S.host)} começar.</p>`}${out()}`;
+}
+function play() {
+  const r = S.r, imp = r.imp.includes(myId), all = r.ids.every(i => r.ready.includes(i));
+  return `<button id="peek"><span class="out">${egg('#fff', 1)}<span class="big">Segura pra ver</span><span>Esconde a tela dos outros</span></span>
+  <span class="in"><span>${imp ? 'Você é o' : 'A palavra é'}</span><span class="big">${imp ? 'Impostor' : esc(r.word)}</span><span>${imp && !r.hint ? 'Finge que sabe a palavra' : 'Categoria: ' + esc(r.cat)}</span></span></button>
+  <div class="card"><p>${all ? `<b>${nm(r.ids[0])}</b> começa. Cada um fala uma dica por vez, nesta ordem:` : `${r.ready.length} de ${r.ids.length} já viram.`}</p>${all ? `<p>${r.ids.map(nm).join(' → ')}</p>` : ''}</div>
+  ${me.ready ? '' : '<button class="go" data-a="ready">Já vi a minha</button>'}
+  ${host ? `<button ${me.ready ? 'class="go"' : ''} data-a="vote">Abrir votação</button>` : me.ready ? `<p>${nm(S.host)} abre a votação depois das dicas.</p>` : ''}`;
+}
+function vote() {
+  const r = S.r, k = Object.keys(r.votes).length;
+  return `<h2>Quem é o impostor?</h2><p>${k} de ${r.ids.length} votaram. Dá pra trocar até fechar.</p>
+  ${r.ids.filter(i => i !== myId).map(i => `<button class="pick" data-a="pick" data-id="${esc(i)}" aria-pressed="${me.vote === i}">${face(i)}<span class="nm">${nm(i)}</span>${me.vote === i ? '<span>Seu voto</span>' : ''}</button>`).join('')}
+  ${host ? '<button data-a="close" class="push">Encerrar votação agora</button>' : ''}`;
+}
+function end() {
+  const r = S.r, max = Math.max(1, ...Object.values(r.tally));
+  const rank = Object.keys(S.players).sort((a, b) => S.players[b].pts - S.players[a].pts);
+  return `<h1>${r.caught ? 'Pegaram!' : r.imp.length > 1 ? 'Os impostores escaparam' : 'O impostor escapou'}</h1>
+  <div class="card"><p>${r.imp.length > 1 ? 'Os impostores eram' : 'O impostor era'}</p><p class="big" style="font-size:36px">${r.imp.map(nm).join(' e ')}</p><p>A palavra era <b>${esc(r.word)}</b>.${!r.top ? ' A votação empatou ou ninguém votou.' : ''}</p></div>
+  <div class="card"><h2>Votos</h2><ul>${r.ids.filter(i => r.tally[i]).sort((a, b) => r.tally[b] - r.tally[a]).map(i => `<li style="display:grid;gap:4px"><span>${nm(i)}: ${r.tally[i]}</span><span class="bar" style="width:${r.tally[i] / max * 100}%"></span></li>`).join('') || '<li>Sem votos</li>'}</ul></div>
+  <div class="card"><h2>Placar</h2><ul>${rank.map(i => `<li>${face(i)}<span class="nm">${nm(i)}</span><b>${S.players[i].pts}</b></li>`).join('')}</ul><p class="small">Pegou o impostor: 1 ponto pra cada um. Escapou: 2 pontos pro impostor.</p></div>
+  ${host ? '<button class="go" data-a="start">Próxima rodada</button><button data-a="lobby">Voltar pra sala</button>' : `<p>Esperando ${nm(S.host)} começar a próxima.</p>`}`;
+}
+
+/* ---------- TOQUES ---------- */
+async function share() {
+  const url = location.origin + location.pathname + '#' + code;
+  if (navigator.share) { try { await navigator.share({title: 'Quem é o impostor?', text: 'Entra na sala ' + code, url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); copied = true; render(); setTimeout(() => { copied = false; render(); }, 2000); } catch { S.msg = url; render(); }
+}
+const A = {
+  new: create, inv: () => join(location.hash.slice(1)), join: () => join(document.getElementById('code').value), share, leave: () => leave(),
+  ready() { me.ready = true; act(); },
+  pick(id) { me.vote = id; act(); },
+  start: () => host && start(),
+  vote() { if (host && S.phase === 'play') { S.phase = 'vote'; push(); render(); } },
+  close() { if (host && S.phase === 'vote') { finish(); push(); render(); } },
+  lobby() { if (host) { S.phase = 'lobby'; S.r = null; push(); render(); } },
+  kick(id) { if (host) { S.gone.push(id); drop(id); push(); render(); } }
+};
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.id); });
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'code') A.join(); });
+app.addEventListener('change', e => {
+  if (!host || !S) return; const t = e.target, c = S.cfg;
+  if (t.id === 'cat') c.cat = t.value; else if (t.id === 'imp') c.imp = +t.value; else if (t.id === 'hint') c.hint = t.checked; else if (t.id === 'own') c.own = t.value.slice(0, 4000); else return;
+  t.blur(); push(); render();
+});
+app.addEventListener('focusout', () => setTimeout(render, 0));
+const peek = on => document.body.classList.toggle('peek', on);
+app.addEventListener('pointerdown', e => { if (e.target.closest('#peek')) peek(true); });
+for (const x of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(x, () => peek(false));
+document.addEventListener('visibilitychange', () => peek(false));
+app.addEventListener('keydown', e => { if (e.target.id === 'peek' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); peek(true); } });
+window.addEventListener('keyup', () => peek(false));
+app.addEventListener('contextmenu', e => { if (e.target.closest('#peek')) e.preventDefault(); });
+window.addEventListener('hashchange', () => { if (!net) render(); });
+if (!window.mqtt) err = 'Não carregou a parte de conexão. Atualiza a página.';
+render();
+/* recarregou no meio do jogo? volta sozinho */
+const h = location.hash.slice(1).toUpperCase();
+if (window.mqtt && myName && /^[A-Z0-9]{6}$/.test(h) && store.get('room:' + h)) join(h);
+}
+</script>
+</body>
+</html>
