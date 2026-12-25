@@ -57,17 +57,18 @@ label.chk input{width:24px;min-height:24px;height:24px;accent-color:var(--red);f
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
-/* ---------- PALAVRAS: pode editar e aumentar à vontade ---------- */
+/* ---------- PALAVRAS: palavra=dica do impostor. Pode aumentar à vontade ---------- */
 const WORDS = {
-  'Natal': 'Panetone,Peru,Presépio,Rena,Trenó,Amigo secreto,Pisca-pisca,Rabanada,Uva-passa,Chaminé,Árvore de Natal,Ceia,Papai Noel,Boneco de neve,Farofa,Chester,Missa do Galo,Guirlanda',
-  'Comida': 'Pizza,Feijoada,Brigadeiro,Coxinha,Sushi,Lasanha,Churrasco,Pão de queijo,Açaí,Tapioca,Estrogonofe,Pastel,Hambúrguer,Pipoca,Sorvete,Miojo,Cuscuz,Polenta,Moqueca,Paçoca',
-  'Animais': 'Capivara,Girafa,Pinguim,Tubarão,Coruja,Polvo,Canguru,Tamanduá,Jacaré,Morcego,Preguiça,Hipopótamo,Papagaio,Tartaruga,Lobo,Camelo,Abelha,Sapo,Esquilo,Golfinho',
-  'Lugares': 'Praia,Aeroporto,Hospital,Escola,Cemitério,Shopping,Padaria,Cinema,Academia,Zoológico,Biblioteca,Rodoviária,Igreja,Farmácia,Circo,Hotel,Estádio,Fazenda,Prisão,Elevador',
-  'Objetos': 'Guarda-chuva,Geladeira,Controle remoto,Travesseiro,Tesoura,Espelho,Mochila,Ventilador,Chinelo,Escova de dentes,Vela,Violão,Relógio,Martelo,Óculos,Cadeado,Bicicleta,Micro-ondas,Escada,Carregador',
-  'Profissões': 'Dentista,Bombeiro,Professor,Programador,Padeiro,Astronauta,Juiz,Pedreiro,Palhaço,Piloto,Cabeleireiro,Detetive,Garçom,Carteiro,Veterinário,Fotógrafo,Açougueiro,Motorista de app,Coveiro,Cantor',
-  'Games': 'Minecraft,Elden Ring,Roblox,Free Fire,Counter-Strike,League of Legends,GTA,Mario Kart,Pokémon,The Sims,Fortnite,Tetris,World of Warcraft,Resident Evil,Bloodborne,God of War,Stardew Valley,Valorant,EA FC,Pac-Man'
+  'Natal': 'Panetone=Fruta cristalizada,Peru=Forno,Presépio=Estábulo,Rena=Chifre,Trenó=Neve,Amigo secreto=Sorteio,Pisca-pisca=Tomada,Rabanada=Canela,Uva-passa=Arroz,Chaminé=Fumaça,Árvore de Natal=Enfeite,Ceia=Meia-noite,Papai Noel=Barba,Boneco de neve=Cenoura,Farofa=Farinha,Chester=Ave,Missa do Galo=Igreja,Guirlanda=Porta,Estrela=Céu,Presente=Laço,Sino=Barulho,Duende=Orelha,Carta=Pedido,Meia=Pé,Vela=Cera,Champanhe=Brinde,Nozes=Casca,Cartão de Natal=Mensagem,Saco de presentes=Costas,Polo Norte=Gelo',
+  'Comida': 'Pizza=Fatia,Feijoada=Sábado,Brigadeiro=Aniversário,Coxinha=Frango,Sushi=Japão,Lasanha=Camadas,Churrasco=Brasa,Pão de queijo=Minas,Açaí=Roxo,Tapioca=Goma,Estrogonofe=Batata palha,Pastel=Feira,Hambúrguer=Chapa,Pipoca=Cinema,Sorvete=Casquinha,Miojo=Três minutos,Cuscuz=Milho,Polenta=Fubá,Moqueca=Peixe,Paçoca=Amendoim,Cachorro-quente=Salsicha,Pudim=Calda,Omelete=Ovo,Sopa=Colher,Melancia=Semente,Chocolate=Cacau,Queijo=Leite,Café=Manhã,Banana=Macaco,Pimenta=Ardência',
+  'Animais': 'Capivara=Rio,Girafa=Pescoço,Pinguim=Gelo,Tubarão=Dente,Coruja=Noite,Polvo=Tentáculo,Canguru=Pulo,Tamanduá=Formiga,Jacaré=Pântano,Morcego=Caverna,Preguiça=Lentidão,Hipopótamo=Boca grande,Papagaio=Imitação,Tartaruga=Casco,Lobo=Lua cheia,Camelo=Deserto,Abelha=Mel,Sapo=Lagoa,Esquilo=Noz,Golfinho=Inteligência,Elefante=Memória,Leão=Juba,Zebra=Listra,Cavalo=Sela,Galinha=Ovo,Cobra=Veneno,Aranha=Teia,Pavão=Penas,Gato=Bigode,Borboleta=Casulo',
+  'Lugares': 'Praia=Areia,Aeroporto=Mala,Hospital=Maca,Escola=Recreio,Cemitério=Flores,Shopping=Vitrine,Padaria=Fila de manhã,Cinema=Escuro,Academia=Suor,Zoológico=Jaula,Biblioteca=Silêncio,Rodoviária=Passagem,Igreja=Banco,Farmácia=Receita,Circo=Lona,Hotel=Recepção,Estádio=Torcida,Fazenda=Cerca,Prisão=Grade,Elevador=Botão,Supermercado=Carrinho,Restaurante=Cardápio,Museu=Quadro,Piscina=Cloro,Parque de diversões=Fila,Banco=Senha,Posto de gasolina=Mangueira,Castelo=Rei,Salão de festas=Aluguel,Barbearia=Cadeira',
+  'Objetos': 'Martelo=Prego,Guarda-chuva=Nuvem,Geladeira=Ímã,Controle remoto=Pilha,Travesseiro=Sono,Tesoura=Papel,Espelho=Reflexo,Mochila=Alça,Ventilador=Hélice,Chinelo=Dedo,Escova de dentes=Pasta,Violão=Corda,Relógio=Pulso,Óculos=Grau,Cadeado=Segredo,Bicicleta=Pedal,Micro-ondas=Apito,Escada=Degrau,Carregador=Tomada,Vassoura=Bruxa,Panela=Cabo,Sofá=Visita,Chave=Molho,Cobertor=Inverno,Balde=Água,Fone de ouvido=Música,Lanterna=Apagão,Mala=Rodinha,Câmera=Pose,Ferro de passar=Roupa',
+  'Profissões': 'Dentista=Cadeira,Bombeiro=Sirene,Professor=Quadro,Programador=Café,Padeiro=Madrugada,Astronauta=Capacete,Juiz=Martelo,Pedreiro=Cimento,Palhaço=Maquiagem,Piloto=Cabine,Cabeleireiro=Tesoura,Detetive=Lupa,Garçom=Bandeja,Carteiro=Cachorro bravo,Veterinário=Vacina,Fotógrafo=Casamento,Açougueiro=Faca,Motorista de app=Estrelinhas,Coveiro=Pá,Cantor=Palco,Médico=Letra feia,Policial=Farda,Mágico=Cartola,Pescador=Mentira,Advogado=Terno,Encanador=Cano,Costureira=Linha,Jardineiro=Regador,Jogador de futebol=Chuteira,Maquinista=Trilho',
+  'Games': 'Minecraft=Bloco,Elden Ring=Morrer muito,Roblox=Criança,Free Fire=Celular,Counter-Strike=Bomba,League of Legends=Rota,GTA=Roubo,Mario Kart=Casco,Pokémon=Captura,The Sims=Casa,Fortnite=Dança,Tetris=Encaixe,World of Warcraft=Guilda,Resident Evil=Zumbi,Bloodborne=Caçador,God of War=Machado,Stardew Valley=Plantação,Valorant=Agente,EA FC=Gol,Pac-Man=Fantasma,Among Us=Nave,Sonic=Velocidade,The Legend of Zelda=Princesa,Street Fighter=Soco,Guitar Hero=Banda,Angry Birds=Estilingue,Candy Crush=Doce,Red Dead Redemption=Cavalo,Dark Souls=Fogueira,Just Dance=Coreografia'
 };
-for (const k in WORDS) WORDS[k] = WORDS[k].split(',');
+const pair = t => { const [w, ...d] = t.split('='); return [w.trim().slice(0, 40), d.join('=').trim().slice(0, 40)]; };
+for (const k in WORDS) WORDS[k] = WORDS[k].split(',').map(pair);
 
 /* ---------- CONEXÃO: a 1ª letra do código diz o servidor ---------- */
 const BROKERS = window.TEST_BROKERS || {
@@ -223,28 +224,26 @@ function apply(o) {
 }
 /* mais da metade de quem está conectado precisa pedir pra votar */
 const need = () => Math.floor(S.r.ids.filter(i => i === S.host || S.on?.includes(i)).length / 2) + 1;
-/* o impostor nunca começa: troca de lugar com o primeiro inocente da fila */
-function fixFirst(r) { const j = r.ids.findIndex(i => !r.imp.includes(i)); if (j > 0) [r.ids[0], r.ids[j]] = [r.ids[j], r.ids[0]]; }
 function autoClose() {
   if (S.phase === 'play') { S.on = Object.keys(S.players).filter(online); if ((S.r.want || []).filter(online).length >= need()) S.phase = 'vote'; return; }
   if (S.phase === 'vote' && S.r.ids.filter(online).every(id => S.r.votes[id])) finish();
 }
-function drop(id) { delete S.players[id]; delete seen[id]; if (S.r && S.phase !== 'end') { S.r.ids = S.r.ids.filter(x => x !== id); S.r.want = (S.r.want || []).filter(x => x !== id); fixFirst(S.r); delete S.r.votes[id];
+function drop(id) { delete S.players[id]; delete seen[id]; if (S.r && S.phase !== 'end') { S.r.ids = S.r.ids.filter(x => x !== id); S.r.want = (S.r.want || []).filter(x => x !== id); delete S.r.votes[id];
   for (const k in S.r.votes) if (S.r.votes[k] === id) delete S.r.votes[k];
   if (!S.r.ids.some(x => S.r.imp.includes(x))) { S.phase = 'lobby'; S.r = null; S.msg = 'O impostor saiu da sala, rodada cancelada.'; } else autoClose(); } }
-const ownWords = () => [...new Set(S.cfg.own.split(/[\n,;]/).map(w => w.trim().slice(0, 40)).filter(Boolean))];
+const ownWords = () => [...new Map(S.cfg.own.split(/[\n,;]/).map(pair).filter(p => p[0]))];
 function pool() {
-  if (S.cfg.cat === 'Nossas palavras') return ownWords().map(w => [w, 'Nossas palavras']);
-  return Object.entries(WORDS).filter(([k]) => S.cfg.cat === 'Tudo' || k === S.cfg.cat).flatMap(([k, ws]) => ws.map(w => [w, k]));
+  if (S.cfg.cat === 'Nossas palavras') return ownWords().map(([w, d]) => [w, 'Nossas palavras', d]);
+  return Object.entries(WORDS).filter(([k]) => S.cfg.cat === 'Tudo' || k === S.cfg.cat).flatMap(([k, ws]) => ws.map(([w, d]) => [w, k, d]));
 }
 function start() {
   const ids = Object.keys(S.players).filter(online); if (ids.length < 3) return;
   const all = pool(); if (!all.length) return;
   let left = all.filter(([w]) => !S.used.includes(w));
   if (!left.length) { S.used = S.used.filter(w => !all.some(a => a[0] === w)); left = all; }
-  const [word, cat] = left[rnd(left.length)]; S.used.push(word);
+  const [word, cat, tip] = left[rnd(left.length)]; S.used.push(word);
   const imp = shuffle(ids).slice(0, Math.min(S.cfg.imp, Math.max(1, Math.floor((ids.length - 1) / 2))));
-  S.n++; S.msg = ''; S.phase = 'play'; S.r = {ids: shuffle(ids), word, cat, imp, hint: S.cfg.hint, ready: [], want: [], votes: {}}; fixFirst(S.r);
+  S.n++; S.msg = ''; S.phase = 'play'; S.r = {ids: shuffle(ids), word, cat, tip, imp, hint: S.cfg.hint, ready: [], want: [], votes: {}};
   syncMe(); push(); render();
 }
 function finish() {
@@ -301,7 +300,7 @@ function view() {
 const out = () => `<button data-a="leave" class="small push">${host ? 'Fechar a sala' : 'Sair da sala'}</button>`;
 function home() {
   const c = location.hash.slice(1).toUpperCase(), inv = /^[A-Z0-9]{6}$/.test(c), busy = link === 'dial';
-  return `${hero()}<h1>Quem é o impostor?</h1><p>Todo mundo recebe a mesma palavra, menos um. Descubram quem está fingindo.</p>
+  return `${hero()}<h1>Quem é o impostor?</h1><p>Todo mundo recebe a mesma palavra, menos o impostor, que só ganha uma dica. Descubram quem está fingindo.</p>
   <label>Seu nome<input id="name" maxlength="16" autocomplete="nickname" value="${esc(myName)}"></label>
   ${err ? `<p class="note" role="alert">${esc(err)}</p>` : ''}
   ${inv ? `<button class="go" data-a="inv" ${busy ? 'disabled' : ''}>${busy ? 'Conectando…' : 'Entrar na sala ' + c}</button><button data-a="new" ${busy ? 'disabled' : ''}>Criar outra sala</button>`
@@ -316,16 +315,16 @@ function lobby() {
   ${S.msg ? `<p class="note">${esc(S.msg)}</p>` : ''}
   <div class="card"><h2>${on.length} na sala</h2><ul>${ids.map(i => `<li class="${on.includes(i) ? '' : 'off'}">${face(i)}<span class="nm">${nm(i)}${i === myId ? ' (você)' : ''}</span><span>${S.players[i].pts} pt</span>${host && i !== myId ? `<button class="x" data-a="kick" data-id="${esc(i)}" aria-label="Tirar ${nm(i)}">×</button>` : ''}</li>`).join('')}</ul></div>
   ${host ? `<div class="card"><label>Palavras<select id="cat">${cats.map(c => `<option ${c === cfg.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-  ${cfg.cat === 'Nossas palavras' ? `<label>Uma por linha<textarea id="own" rows="5">${esc(cfg.own)}</textarea></label>` : ''}
+  ${cfg.cat === 'Nossas palavras' ? `<label>Uma por linha. Pra dar dica ao impostor: Pavê = Sobremesa<textarea id="own" rows="5">${esc(cfg.own)}</textarea></label>` : ''}
   <label>Impostores<select id="imp">${[1, 2, 3].map(n => `<option value="${n}" ${n === cfg.imp ? 'selected' : ''}>${n}${n > 1 ? ` (a partir de ${n * 2 + 1} pessoas)` : ''}</option>`).join('')}</select></label>
-  <label class="chk"><input type="checkbox" id="hint" ${cfg.hint ? 'checked' : ''}>Impostor vê a categoria</label></div>
+  <label class="chk"><input type="checkbox" id="hint" ${cfg.hint ? 'checked' : ''}>Impostor recebe uma dica</label></div>
   <button class="go" data-a="start" ${on.length < 3 || noW ? 'disabled' : ''}>${on.length < 3 ? 'Precisa de 3 pessoas' : noW ? 'Escreva as palavras' : 'Começar rodada'}</button>`
   : `<p>Esperando ${nm(S.host)} começar.</p>`}${out()}`;
 }
 function play() {
   const r = S.r, imp = r.imp.includes(myId), all = r.ids.every(i => r.ready.includes(i));
   return `<button id="peek"><span class="out">${egg('#fff', 1)}<span class="big">Segura pra ver</span><span>Esconde a tela dos outros</span></span>
-  <span class="in"><span>${imp ? 'Você é o' : 'A palavra é'}</span><span class="big">${imp ? 'Impostor' : esc(r.word)}</span><span>${imp && !r.hint ? 'Finge que sabe a palavra' : 'Categoria: ' + esc(r.cat)}</span></span></button>
+  <span class="in"><span>${imp ? 'Você é o' : 'A palavra é'}</span><span class="big">${imp ? 'Impostor' : esc(r.word)}</span><span>${!imp ? 'Tem impostor na roda, não entrega fácil' : r.hint && r.tip ? 'Sua dica: <b>' + esc(r.tip) + '</b>' : 'Sem dica, finge que sabe'}</span></span></button>
   <div class="card"><p>${all ? `<b>${nm(r.ids[0])}</b> começa. Cada um fala uma dica por vez, nesta ordem:` : `${r.ready.length} de ${r.ids.length} já viram.`}</p>${all ? `<p>${r.ids.map(nm).join(' → ')}</p>` : ''}</div>
   ${me.ready ? '' : '<button class="go" data-a="ready">Já vi a minha</button>'}
   ${me.ready ? `<button class="${me.want ? '' : 'go'}" data-a="want" aria-pressed="${me.want}">${me.want ? 'Ainda não, quero mais dicas' : 'Quero votar'}</button>
@@ -341,7 +340,7 @@ function end() {
   const r = S.r, max = Math.max(1, ...Object.values(r.tally));
   const rank = Object.keys(S.players).sort((a, b) => S.players[b].pts - S.players[a].pts);
   return `<h1>${r.caught ? 'Pegaram!' : r.imp.length > 1 ? 'Os impostores escaparam' : 'O impostor escapou'}</h1>
-  <div class="card"><p>${r.imp.length > 1 ? 'Os impostores eram' : 'O impostor era'}</p><p class="big" style="font-size:36px">${r.imp.map(nm).join(' e ')}</p><p>A palavra era <b>${esc(r.word)}</b>.${!r.top ? ' A votação empatou ou ninguém votou.' : ''}</p></div>
+  <div class="card"><p>${r.imp.length > 1 ? 'Os impostores eram' : 'O impostor era'}</p><p class="big" style="font-size:36px">${r.imp.map(nm).join(' e ')}</p><p>A palavra era <b>${esc(r.word)}</b>.${r.hint && r.tip ? ` A dica do impostor era <b>${esc(r.tip)}</b>.` : ''}${!r.top ? ' A votação empatou ou ninguém votou.' : ''}</p></div>
   <div class="card"><h2>Votos</h2><ul>${r.ids.filter(i => r.tally[i]).sort((a, b) => r.tally[b] - r.tally[a]).map(i => `<li style="display:grid;gap:4px"><span>${nm(i)}: ${r.tally[i]}</span><span class="bar" style="width:${r.tally[i] / max * 100}%"></span></li>`).join('') || '<li>Sem votos</li>'}</ul></div>
   <div class="card"><h2>Placar</h2><ul>${rank.map(i => `<li>${face(i)}<span class="nm">${nm(i)}</span><b>${S.players[i].pts}</b></li>`).join('')}</ul><p class="small">Pegou o impostor: 1 ponto pra cada um. Escapou: 2 pontos pro impostor.</p></div>
   ${host ? '<button class="go" data-a="start">Próxima rodada</button><button data-a="lobby">Voltar pra sala</button>' : `<p>Esperando ${nm(S.host)} começar a próxima.</p>`}`;
