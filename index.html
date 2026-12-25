@@ -73,7 +73,8 @@ for (const k in WORDS) WORDS[k] = WORDS[k].split(',');
 const BROKERS = window.TEST_BROKERS || {
   A: 'wss://broker.emqx.io:8084/mqtt',
   B: 'wss://broker.hivemq.com:8884/mqtt',
-  C: 'wss://test.mosquitto.org:8081/mqtt'
+  C: 'wss://test.mosquitto.org:8081/mqtt',
+  D: 'wss://mqtt.eclipseprojects.io:443/mqtt'
 };
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', COLORS = ['#fff3dc','#ffcf33','#8fd3c8','#f7a8b8','#b9a5e8','#9fc7f2','#f59a4a','#b8d977'];
 const app = document.getElementById('app');
@@ -142,7 +143,7 @@ async function create() {
   link = 'dial'; err = ''; render();
   for (const L of Object.keys(BROKERS)) {
     try {
-      const c = await dial(L, 8000);
+      const c = await dial(L, 6000);
       code = L + rid(5); host = true; await setup(code);
       S = {v: 1, host: myId, phase: 'lobby', players: {}, gone: [], cfg: {cat: 'Tudo', imp: 1, hint: true, own: ''}, r: null, n: 0, used: []};
       addPlayer(myId, myName);
